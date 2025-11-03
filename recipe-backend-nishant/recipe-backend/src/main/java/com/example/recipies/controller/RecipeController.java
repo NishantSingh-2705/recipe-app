@@ -2,6 +2,7 @@ package com.example.recipies.controller;
 
 import com.example.recipies.model.Recipe;
 import com.example.recipies.service.RecipeService;
+import com.example.recipies.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,7 +53,7 @@ public class RecipeController {
     public ResponseEntity<Recipe> getRecipeById(@PathVariable Long id) {
         logger.info("Received request to fetch recipe by id: {}", id);
         Recipe recipe = recipeService.getRecipeById(id)
-                .orElseThrow(() -> new RuntimeException("Recipe not found with id " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Recipe not found with id " + id));
         logger.info("Returning recipe details for id: {}", id);
         return ResponseEntity.ok(recipe);
     }

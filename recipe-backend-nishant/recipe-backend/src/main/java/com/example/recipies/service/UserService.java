@@ -26,15 +26,15 @@ public class UserService {
 //    private static final String SECRET_KEY = "mySuperSecretKeyThatIsAtLeast32CharactersLong!";
 //    private final Key secretKey = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
 
-    @Autowired
-    private JwtService jwtService;
+    private final JwtService jwtService;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     // Signup method

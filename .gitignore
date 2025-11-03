@@ -1,0 +1,12 @@
+# Node.js dependencies
+node_modules/
+**/node_modules/
+
+# Maven build output
+target/
+**/target/
+
+# macOS Finder metadata
+.DS_Store
+
+
