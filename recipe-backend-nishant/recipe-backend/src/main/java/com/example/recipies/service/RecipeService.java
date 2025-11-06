@@ -2,22 +2,30 @@ package com.example.recipies.service;
 
 import com.example.recipies.model.*;
 import com.example.recipies.repository.RecipeRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import java.util.*;
-import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
+import java.util.*;
+
+/**
+ * Service for managing recipes with separation of concerns.
+ * Follows Single Responsibility Principle - handles recipe business logic.
+ * Uses Dependency Inversion Principle - depends on abstractions (ExternalRecipeApiService).
+ */
 @Service
 public class RecipeService {
 
-    private static final String EXTERNAL_API_URL = "https://dummyjson.com/recipes";
+    private static final Logger logger = LoggerFactory.getLogger(RecipeService.class);
 
-    @Autowired
-    private RecipeRepository recipeRepository;
+    private final RecipeRepository recipeRepository;
+    private final ExternalRecipeApiService externalRecipeApiService;
 
-    @Autowired
-    private RestTemplate restTemplate;
+    public RecipeService(RecipeRepository recipeRepository, 
+                        ExternalRecipeApiService externalRecipeApiService) {
+        this.recipeRepository = recipeRepository;
+        this.externalRecipeApiService = externalRecipeApiService;
+    }
 
     public void saveRecipesFromApi(ApiResponse apiResponse) {
         List<Recipe> recipes = apiResponse.getRecipes();
@@ -48,21 +56,28 @@ public class RecipeService {
         }
     }
 
+    /**
+     * Loads recipes from external API into database with resilience patterns.
+     * Uses Circuit Breaker and Retry via ExternalRecipeApiService.
+     * 
+     * @return Success message with count of loaded recipes
+     */
     public String loadRecipesToDB() {
         try {
-            ResponseEntity<ApiResponse> response = restTemplate.getForEntity(EXTERNAL_API_URL, ApiResponse.class);
-            ApiResponse apiResponse = response.getBody();
+            ApiResponse apiResponse = externalRecipeApiService.fetchRecipesFromApi();
 
-            if (apiResponse != null && apiResponse.getRecipes() != null) {
-//                recipeRepository.saveAll(apiResponse.getRecipes());
+            if (apiResponse != null && apiResponse.getRecipes() != null && !apiResponse.getRecipes().isEmpty()) {
                 saveRecipesFromApi(apiResponse);
-                return "Successfully loaded " + apiResponse.getRecipes().size() + " recipes into the DB.";
+                int count = apiResponse.getRecipes().size();
+                logger.info("Successfully loaded {} recipes into the database", count);
+                return "Successfully loaded " + count + " recipes into the DB.";
             } else {
+                logger.warn("No recipes found in API response");
                 return "No data found from API.";
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error loading recipes from external API", e);
             return "Error loading data: " + e.getMessage();
         }
     }
@@ -79,7 +94,11 @@ public class RecipeService {
         return recipeRepository.findById(id);
     }
 
-    static class ApiResponse {
+    /**
+     * Response DTO for external API.
+     * Follows Open/Closed Principle - can be extended without modifying existing code.
+     */
+    public static class ApiResponse {
         private List<Recipe> recipes;
 
         public List<Recipe> getRecipes() {

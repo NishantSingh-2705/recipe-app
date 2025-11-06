@@ -9,7 +9,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import java.util.ArrayList;
 
 @Configuration
-public class UserDetails {
+public class UserDetailsConfiguration {
     @Bean
     public UserDetailsService userDetailsService(UserRepository userRepository) {
         return username -> userRepository.findByEmail(username)
@@ -21,3 +21,5 @@ public class UserDetails {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 }
+
+
